@@ -17,7 +17,7 @@ import { localhostHostValidation, toNodeHandler } from '@modelcontextprotocol/no
 import * as z from 'zod/v4';
 import * as page from './page.js';
 
-const VERSION = '0.7.1';
+const VERSION = '0.7.2';
 
 // ---------------------------------------------------------------------- config
 // Values come from config.json next to this file (see config.example.json);
@@ -834,7 +834,7 @@ const expectOf = (args) => ({ world: args.expectedWorld, session: args.expectedS
 const jsonValue = z.any();
 
 function buildMcpServer() {
-  const server = new McpServer({ name: 'foundry', version: '0.7.1' }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: 'foundry', version: VERSION }, { instructions: INSTRUCTIONS });
 
   server.registerTool(
     'foundry_status',
