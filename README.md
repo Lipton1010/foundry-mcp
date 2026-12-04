@@ -62,11 +62,11 @@ No arguments. Call it first.
 {
   "result": {
     "world": "my-test-world", "worldTitle": "My Test World",
-    "core": "14.370", "system": "dnd5e", "systemTitle": "Dungeons & Dragons Fifth Edition", "systemVersion": "6.0.6",
+    "core": "14.371", "system": "dnd5e", "systemTitle": "Dungeons & Dragons Fifth Edition", "systemVersion": "6.1.2",
     "user": "Gamemaster", "activeScene": "Tavern", "viewedScene": "Tavern",
     "viewedLevel": { "id": "defaultLevel0000", "name": "Ground floor" },
     "counts": { "actors": 58, "items": 20, "scenes": 49, "macros": 92, "journal": 98 },
-    "activeModules": ["foundry-mcp@0.7.1", "lib-wrapper@1.13.5.1", "midi-qol@14.6.12"],
+    "activeModules": ["foundry-mcp@0.7.2"],
     "windowVisibility": "visible",
     "session": "g8qm10yg"
   },
@@ -333,7 +333,7 @@ example.
 5. **Install the module.** In Foundry's setup screen choose **Add-on Modules ► Install Module** and paste the
    manifest URL `https://github.com/Lipton1010/foundry-mcp/releases/latest/download/module.json`. The hub is not
    part of the module and comes from this repository; keep the two on the same version (check out the matching
-   tag, for example `git checkout v0.7.1`). To work on the module itself, copy or link the `foundry-mcp` folder
+   tag, for example `git checkout v0.7.2`). To work on the module itself, copy or link the `foundry-mcp` folder
    into Foundry's `Data/modules` folder instead and restart Foundry. On Windows a junction keeps it in step with
    your checkout:
    ```
@@ -467,7 +467,10 @@ Behaviour worth knowing:
 
 ## Tested versions
 
-Tested by the author on one Windows 11 machine on 14 November 2026:
+Version 0.7.2 targets Foundry VTT 14.371 and dnd5e 6.1.2. The automated suite pairs the bridge with the hub and
+checks the versions returned by `foundry_status` using simulated Foundry globals. It also covers a different game system.
+
+The earlier live tests used the following setup on Windows 11 on 14 November 2026:
 
 | Component | Version |
 |---|---|
@@ -602,7 +605,7 @@ functions the tests also call directly. When the change tracker's code (`install
 Windows with Node 20 and 24.
 
 To release: set the same version in `foundry-mcp/module.json` (`version` and `download`), `server/package.json`,
-`server/package-lock.json` and the `McpServer` line in `server/index.js` (`npm test` checks that they agree), then
+`server/package-lock.json` and `VERSION` in `server/index.js` (`npm test` checks that they agree), then
 push a tag `v<version>`. The release workflow runs the whole test matrix and the dependency audit, and only if they
 pass attaches `module.json` and `module.zip` to a GitHub release. Foundry can only download them from a public
 repository.

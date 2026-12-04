@@ -17,6 +17,8 @@ import { WebSocket as NodeWebSocket, WebSocketServer } from 'ws';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import * as page from './page.js';
 
+const manifest = JSON.parse(readFileSync(new URL('../foundry-mcp/module.json', import.meta.url), 'utf8'));
+
 // Every hub listens on a port the system picks and reports the one it got, so overlapping runs cannot meet.
 let PORT; // no tokens, small log buffer
 let TOKEN_PORT; // client token and pairing token required
@@ -143,10 +145,10 @@ globalThis.game = {
   user: { isGM: true, name: 'Gamemaster' },
   world: { id: 'test-world', title: 'Test World' },
   system: { id: 'some-system', title: 'Some System', version: '1.0.0' },
-  version: '14.370',
+  version: '14.371',
   actors: Object.assign(new Map([['a1', actor]]), { getName: () => actor }),
   items: new Map(), scenes: Object.assign(new Map(), { active: null }), macros: new Map(), journal: new Map(),
-  modules: [{ id: 'foundry-mcp', version: '0.7.1', active: true }],
+  modules: [{ id: manifest.id, version: manifest.version, active: true }],
 };
 globalThis.fromUuid = async (uuid) => ({ 'Actor.g1': goblin, 'Setting.s1': storedSetting })[uuid] ?? null;
 globalThis.canvas = { scene: null };
@@ -1907,8 +1909,14 @@ try {
   });
 
   await check('a module with the token proves itself, checks the hub, and then works', async () => {
+    game.system = { id: 'dnd5e', title: 'Dungeons & Dragons Fifth Edition', version: '6.1.2' };
     // Something prints the token during world start-up, before the module has read its own setting.
     await startModule(`ws://127.0.0.1:${TOKEN_PORT}/foundry`, MODULE_TOKEN, () => console.error(`startup leak ${MODULE_TOKEN} end`));
+    const status = payload(await callTool('foundry_status', {}, bearer(TOKEN))).result;
+    assert.equal(status.core, manifest.compatibility.verified);
+    assert.equal(status.system, 'dnd5e');
+    assert.equal(status.systemVersion, '6.1.2');
+    assert.deepEqual(status.activeModules, [`foundry-mcp@${manifest.version}`]);
     const startup = payload(await callTool('foundry_logs', { contains: 'startup leak' }, bearer(TOKEN)));
     assert.deepEqual(startup.entries.map((e) => e.text), ['startup leak [redacted] end']);
     assert.equal((await evalCode('return 40 + 2', {}, bearer(TOKEN))).result, 42);
@@ -2012,13 +2020,13 @@ try {
   });
 
   await check('the manifest, the hub package and the MCP server agree on the version, and the manifest installs that release', async () => {
-    const manifest = JSON.parse(readFileSync(new URL('../foundry-mcp/module.json', import.meta.url), 'utf8'));
     const hub = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
     assert.equal(hub.version, manifest.version);
     const lock = JSON.parse(readFileSync(new URL('./package-lock.json', import.meta.url), 'utf8'));
     assert.equal(lock.version, manifest.version);
     assert.equal(lock.packages[''].version, manifest.version);
-    assert.ok(readFileSync(new URL('./index.js', import.meta.url), 'utf8').includes(`name: 'foundry', version: '${manifest.version}'`));
+    const init = await mcp('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
+    assert.equal(init.result.serverInfo.version, manifest.version);
     assert.equal(manifest.manifest, `${manifest.url}/releases/latest/download/module.json`);
     assert.equal(manifest.download, `${manifest.url}/releases/download/v${manifest.version}/module.zip`);
   });
